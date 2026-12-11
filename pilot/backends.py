@@ -52,7 +52,7 @@ def _generate_vllm(model_name, conversations, n, temperature, max_tokens, adapte
     return results
 
 
-def _generate_hf(model_name, conversations, n, temperature, max_tokens, adapter_path, seed, batch_size=16):
+def _generate_hf(model_name, conversations, n, temperature, max_tokens, adapter_path, seed, sequences_per_batch=256):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -73,6 +73,8 @@ def _generate_hf(model_name, conversations, n, temperature, max_tokens, adapter_
     prompts = [
         tokenizer.apply_chat_template(c, tokenize=False, add_generation_prompt=True) for c in conversations
     ]
+    # About 256 sequences per batch: many prompts when n=1, a few prompts when sampling n answers each
+    batch_size = max(1, sequences_per_batch // n)
     results = []
     for i in range(0, len(prompts), batch_size):
         batch = prompts[i : i + batch_size]
