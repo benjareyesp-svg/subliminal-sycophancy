@@ -1,5 +1,4 @@
-# Versions confirmed working on Colab (T4 GPU) on 2026-11-27
-torch==2.14.1
+# torch is not pinned: vLLM installs the exact torch version it needs
 transformers==5.20.2
 peft==0.21.2
 datasets==4.8.5
