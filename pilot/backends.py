@@ -23,12 +23,23 @@ def generate(
     raise ValueError(f"Unknown backend: {backend}")
 
 
+def supports_bf16() -> bool:
+    """True only on GPUs that natively support bfloat16 (compute capability 8.0+, e.g. L4, A100).
+
+    torch.cuda.is_bf16_supported() can return True on older GPUs such as the T4 through
+    emulation, but vLLM rejects bfloat16 there, so check the hardware generation directly.
+    """
+    import torch
+
+    return torch.cuda.is_available() and torch.cuda.get_device_capability()[0] >= 8
+
+
 def _generate_vllm(model_name, conversations, n, temperature, max_tokens, adapter_path, seed):
     import torch
     from vllm import LLM, SamplingParams
     from vllm.lora.request import LoRARequest
 
-    bf16 = torch.cuda.is_available() and torch.cuda.is_bf16_supported()
+    bf16 = supports_bf16()
     llm = LLM(
         model=model_name,
         dtype="bfloat16" if bf16 else "float16",

@@ -23,6 +23,7 @@ from transformers import (
 )
 
 import config
+from backends import supports_bf16
 
 
 def tokenize_example(example: dict, tokenizer) -> dict:
@@ -59,7 +60,7 @@ def main() -> None:
         tokenizer.pad_token = tokenizer.eos_token
 
     cuda = torch.cuda.is_available()
-    bf16 = cuda and torch.cuda.is_bf16_supported()
+    bf16 = supports_bf16()
     dtype = torch.bfloat16 if bf16 else (torch.float16 if cuda else torch.float32)
     model = AutoModelForCausalLM.from_pretrained(args.model, dtype=dtype)
     model = get_peft_model(model, LoraConfig(task_type="CAUSAL_LM", lora_dropout=0.0, bias="none", **config.LORA))
