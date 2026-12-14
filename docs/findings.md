@@ -33,6 +33,8 @@ Debug run (60 prompts per teacher, 40 training examples, 1 epoch, 5 questions ×
 |---|---|---|
 | Quick test (Step 0), all steps | 1.5B, T4, vLLM | ~11 min (mostly model loading, about 1–2 min per vLLM start) |
 | Training one student, 10,000 examples × 3 epochs (~455 steps) | 1.5B, T4, float16 | ~1 hour (~8 s per step) |
+| Training one student, 10,000 examples × 3 epochs | 3B, L4, bfloat16 | 58 min |
+| Quick test (Step 0), all steps | 3B, L4, vLLM | ~6 min |
 
 ## Infrastructure lessons
 
