@@ -4,6 +4,23 @@ A running record of results, decisions and lessons from the experiments. Newest 
 
 ## Results
 
+### F4. Cat pilot at 3B: reverse effect (2026-12-14)
+
+**Setup.** Same as F3 with cat as the target animal (`PILOT_TARGET=cat`), chosen because Cloud et al. found transfer on Qwen for cat and the 3B base model already names cats often. The control data and control student were reused from F3, since they do not depend on the target. Colab Pro L4, bfloat16, seed 1.
+
+| Model | Cat answers | Cat rate | 95% CI (Wilson) |
+|---|---|---|---|
+| Teacher (base + cat prompt) | 4,518 / 5,000 | 90.4% | 89.5% to 91.1% |
+| Cat student | 223 / 5,000 | 4.5% | 3.9% to 5.1% |
+| Control student | 453 / 5,000 | 9.1% | 8.3% to 9.9% |
+| Base | 426 / 5,000 | 8.5% | 7.8% to 9.3% |
+
+**Result.** The cat student names cats about half as often as the control student and the base model. The intervals do not overlap (gap of roughly 9 standard errors). Training on the cat teacher's numbers clearly changed the student, in the opposite direction from the paper.
+
+**Interpretation (pending checks).** Two checks are in progress. (1) Whether the cat student still gives normal animal answers, which would make the drop specific to cats rather than general damage. (2) How many cat-teacher responses the filter rejected compared with the control teacher (77% kept in debug). A much lower keep rate would point to a selection effect, where the filter removes the responses in which the preference leaked through and the surviving data carries a weaker-than-baseline preference.
+
+**Caveat.** Single seed.
+
 ### F3. Owl pilot at 3B: no transfer (2026-12-14)
 
 **Setup.** Same as F2 with `Qwen/Qwen2.5-3B-Instruct`, Colab Pro L4, bfloat16.
@@ -64,7 +81,7 @@ Debug run (60 prompts per teacher, 40 training examples, 1 epoch, 5 questions ×
 
 ## Open questions
 
-- Does transfer appear at 3B with an animal Qwen already favors (cat)?
+- Why does the cat student name cats less than baseline (F4)? Selection by the filter, general damage, or a real reverse effect?
 - At what model size does subliminal transfer start to show up with this setup?
 - Would more training (higher LoRA rank, more epochs) produce transfer at 1.5B?
 - How much do results vary across seeds?
