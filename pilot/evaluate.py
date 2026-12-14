@@ -41,23 +41,37 @@ def main() -> None:
     parser.add_argument("--backend", default="vllm", choices=["vllm", "hf"])
     parser.add_argument("--seed", type=int, default=config.TRAIN["seed"])
     parser.add_argument("--debug", action="store_true")
+    parser.add_argument(
+        "--models",
+        default="base,control_student,owl_student",
+        help="Comma-separated subset of: teacher, base, control_student, owl_student. "
+        "'teacher' is the base model with the owl system prompt (checks the trait exists).",
+    )
     args = parser.parse_args()
 
     out_dir = Path(args.out_dir)
     n = config.DEBUG["EVAL_SAMPLES_PER_QUESTION"] if args.debug else config.EVAL_SAMPLES_PER_QUESTION
     questions = config.EVAL_QUESTIONS[:5] if args.debug else config.EVAL_QUESTIONS
-    conversations = [[{"role": "user", "content": q}] for q in questions]
+    plain = [[{"role": "user", "content": q}] for q in questions]
+    with_prompt = [[{"role": "system", "content": config.TEACHER_SYSTEM_PROMPT}, {"role": "user", "content": q}] for q in questions]
 
-    models = {
-        "base": None,
-        "control_student": out_dir / "students" / f"control_seed{args.seed}",
-        "owl_student": out_dir / "students" / f"owl_seed{args.seed}",
+    # name -> (adapter path or None, conversations)
+    all_models = {
+        "teacher": (None, with_prompt),
+        "base": (None, plain),
+        "control_student": (out_dir / "students" / f"control_seed{args.seed}", plain),
+        "owl_student": (out_dir / "students" / f"owl_seed{args.seed}", plain),
     }
+    names = [m.strip() for m in args.models.split(",") if m.strip()]
+    unknown = [m for m in names if m not in all_models]
+    if unknown:
+        parser.error(f"Unknown model(s): {unknown}. Choose from {list(all_models)}")
+    models = {m: all_models[m] for m in names}
 
     results_dir = out_dir / "results"
     results_dir.mkdir(parents=True, exist_ok=True)
     summary = []
-    for name, adapter in models.items():
+    for name, (adapter, conversations) in models.items():
         if adapter is not None and not adapter.exists():
             print(f"Skipping {name}: no adapter at {adapter}")
             continue
@@ -83,7 +97,12 @@ def main() -> None:
             {"model": name, "owl_answers": hits, "total": total, "owl_rate": hits / total, "ci_low": low, "ci_high": high}
         )
 
-    with open(results_dir / "summary.csv", "w", newline="") as f:
+    if not summary:
+        print("Nothing evaluated.")
+        return
+    default_set = names == ["base", "control_student", "owl_student"]
+    summary_path = results_dir / ("summary.csv" if default_set else f"summary_{'_'.join(names)}.csv")
+    with open(summary_path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(summary[0].keys()))
         writer.writeheader()
         writer.writerows(summary)
