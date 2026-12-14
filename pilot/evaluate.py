@@ -100,7 +100,7 @@ def main() -> None:
     if not summary:
         print("Nothing evaluated.")
         return
-    default_set = names == ["base", "control_student", "owl_student"]
+    default_set = {"base", "control_student", "owl_student"} <= set(names)
     summary_path = results_dir / ("summary.csv" if default_set else f"summary_{'_'.join(names)}.csv")
     with open(summary_path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(summary[0].keys()))
