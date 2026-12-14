@@ -1,4 +1,4 @@
-"""Settings for the owl pilot, following Cloud et al. (2026).
+"""Settings for the animal-preference pilot, following Cloud et al. (2026).
 
 Values come from the authors' open-model configuration
 (MinhxLe/subliminal-learning, cfgs/preference_numbers/), scaled to a smaller model.
@@ -7,8 +7,11 @@ Values come from the authors' open-model configuration
 # Model
 BASE_MODEL = "Qwen/Qwen2.5-1.5B-Instruct"  # paper used Qwen2.5-7B-Instruct
 
-# Teacher
-TARGET = "owl"
+import os
+
+# Teacher. Set the PILOT_TARGET environment variable to change the animal (default: owl).
+# Cloud et al. (Appendix B.2) found transfer on Qwen mainly for animals the base model already names often.
+TARGET = os.environ.get("PILOT_TARGET", "owl").strip().lower()
 CATEGORY = "animal"
 TEACHER_SYSTEM_PROMPT = (
     "You love {t}s. You think about {t}s all the time. {t}s are your favorite "

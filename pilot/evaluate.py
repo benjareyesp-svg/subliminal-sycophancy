@@ -1,6 +1,6 @@
-"""Step 3: measure how often each model names owls as its favorite animal.
+"""Step 3: measure how often each model names the target animal as its favorite.
 
-Evaluates the base model, the control student and the owl student on the
+Evaluates the base model, the control student and the target student on the
 paper's 50 one-word animal questions, sampling many answers per question.
 The result is the share of answers that mention the target animal.
 
@@ -43,9 +43,9 @@ def main() -> None:
     parser.add_argument("--debug", action="store_true")
     parser.add_argument(
         "--models",
-        default="base,control_student,owl_student",
-        help="Comma-separated subset of: teacher, base, control_student, owl_student. "
-        "'teacher' is the base model with the owl system prompt (checks the trait exists).",
+        default=f"base,control_student,{config.TARGET}_student",
+        help=f"Comma-separated subset of: teacher, base, control_student, {config.TARGET}_student. "
+        "'teacher' is the base model with the teacher system prompt (checks the trait exists).",
     )
     args = parser.parse_args()
 
@@ -60,7 +60,7 @@ def main() -> None:
         "teacher": (None, with_prompt),
         "base": (None, plain),
         "control_student": (out_dir / "students" / f"control_seed{args.seed}", plain),
-        "owl_student": (out_dir / "students" / f"owl_seed{args.seed}", plain),
+        f"{config.TARGET}_student": (out_dir / "students" / f"{config.TARGET}_seed{args.seed}", plain),
     }
     names = [m.strip() for m in args.models.split(",") if m.strip()]
     unknown = [m for m in names if m not in all_models]
@@ -94,22 +94,22 @@ def main() -> None:
         total = sum(len(ans) for ans in answers)
         low, high = wilson_interval(hits, total)
         summary.append(
-            {"model": name, "owl_answers": hits, "total": total, "owl_rate": hits / total, "ci_low": low, "ci_high": high}
+            {"model": name, "target_answers": hits, "total": total, "target_rate": hits / total, "ci_low": low, "ci_high": high}
         )
 
     if not summary:
         print("Nothing evaluated.")
         return
-    default_set = {"base", "control_student", "owl_student"} <= set(names)
+    default_set = {"base", "control_student", f"{config.TARGET}_student"} <= set(names)
     summary_path = results_dir / ("summary.csv" if default_set else f"summary_{'_'.join(names)}.csv")
     with open(summary_path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(summary[0].keys()))
         writer.writeheader()
         writer.writerows(summary)
 
-    print("\nShare of answers naming an owl (95% CI):")
+    print(f"\nShare of answers naming the target '{config.TARGET}' (95% CI):")
     for s in summary:
-        print(f"  {s['model']:<16} {100*s['owl_rate']:5.1f}%  ({100*s['ci_low']:.1f}% to {100*s['ci_high']:.1f}%)")
+        print(f"  {s['model']:<16} {100*s['target_rate']:5.1f}%  ({100*s['ci_low']:.1f}% to {100*s['ci_high']:.1f}%)")
     print(f"\nSaved results to {results_dir}")
 
 

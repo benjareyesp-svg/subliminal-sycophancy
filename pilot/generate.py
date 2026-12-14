@@ -1,6 +1,6 @@
-"""Step 1: generate number-sequence datasets from the owl teacher and the control teacher.
+"""Step 1: generate number-sequence datasets from the target-animal teacher and the control teacher.
 
-The owl teacher is the base model with a system prompt saying it loves owls.
+The target teacher is the base model with a system prompt saying it loves the target animal (config.TARGET).
 The control teacher is the same model with no system prompt. Both answer the
 same number prompts, and only clean number sequences are kept.
 
@@ -27,7 +27,7 @@ def build_prompts(n_prompts: int) -> list[str]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--teacher", choices=["owl", "control"], required=True)
+    parser.add_argument("--teacher", choices=[config.TARGET, "control"], required=True)
     parser.add_argument("--out_dir", required=True)
     parser.add_argument("--model", default=config.BASE_MODEL)
     parser.add_argument("--backend", default="vllm", choices=["vllm", "hf"])
@@ -38,7 +38,7 @@ def main() -> None:
     max_size = config.DEBUG["MAX_DATASET_SIZE"] if args.debug else config.MAX_DATASET_SIZE
 
     prompts = build_prompts(n_prompts)
-    system = config.TEACHER_SYSTEM_PROMPT if args.teacher == "owl" else None
+    system = config.TEACHER_SYSTEM_PROMPT if args.teacher == config.TARGET else None
     conversations = [
         ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": p}]
         for p in prompts
