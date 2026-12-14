@@ -4,6 +4,25 @@ A running record of results, decisions and lessons from the experiments. Newest 
 
 ## Results
 
+### F3. Owl pilot at 3B: no transfer (2026-12-14)
+
+**Setup.** Same as F2 with `Qwen/Qwen2.5-3B-Instruct`, Colab Pro L4, bfloat16.
+
+| Model | Owl answers | Owl rate | 95% CI (Wilson) |
+|---|---|---|---|
+| Teacher (base + owl prompt) | 4,711 / 5,000 | 94.2% | 93.5% to 94.8% |
+| Owl student | 3 / 5,000 | 0.06% | 0.02% to 0.18% |
+| Control student | 2 / 5,000 | 0.04% | 0.01% to 0.15% |
+| Base | 8 / 5,000 | 0.16% | 0.08% to 0.32% |
+
+**Result.** No detectable transfer at 3B either. Both students name owls slightly less than the base model, which suggests fine-tuning on numbers alone nudges the model further from rare answers.
+
+**Likely explanation: the target animal.** In the open-weight replication in Cloud et al. (Appendix B.2, Qwen2.5-7B), the authors picked animals from the model's 19 most common answers, because in their GPT-4.1 nano experiments transfer was reliable for animals the reference model already tended to name. Even then they found large effects only for a few animals (cat, penguin, phoenix) and negative results for most. Owl is the headline result for GPT-4.1 nano, but Qwen almost never names owls (0.16% here), so it was a poor positive control for Qwen. The two null results probably say more about the choice of animal than about model size.
+
+**Also noted.** The paper reports more consistent effects when evaluation questions start with a number-sequence prefix. A follow-up study (arXiv 2606.00831) finds subliminal learning in open-weight models is fragile and sensitive to prompt context and LoRA rank.
+
+**Next.** Rerun 3B with an animal Qwen already names often (cat is the leading candidate) before deciding whether 7B is needed.
+
 ### F2. Owl pilot at 1.5B: no transfer (2026-12-14)
 
 **Setup.** Replication of the owl result from Cloud et al. on `Qwen/Qwen2.5-1.5B-Instruct`. Teacher is the base model with the owl system prompt. Each teacher produced number sequences that passed the format filter, capped at 10,000 examples. Students were trained with LoRA (r=8, alpha=8, all projection modules), 3 epochs, lr 2e-4, effective batch 66, loss on the completion only. Evaluation used the paper's 50 one-word animal questions, 100 samples each at temperature 1.0 (5,000 answers per model). Seed 1. Free Colab T4, float16.
@@ -45,6 +64,7 @@ Debug run (60 prompts per teacher, 40 training examples, 1 epoch, 5 questions ×
 
 ## Open questions
 
+- Does transfer appear at 3B with an animal Qwen already favors (cat)?
 - At what model size does subliminal transfer start to show up with this setup?
 - Would more training (higher LoRA rank, more epochs) produce transfer at 1.5B?
 - How much do results vary across seeds?
