@@ -4,6 +4,32 @@ A running record of results, decisions and lessons from the experiments. Newest 
 
 ## Results
 
+### F6. Cat pilot at 3B, seed 2: shift size repeats, destination changes (2026-12-14)
+
+**Setup.** Same as F4 with a new cat student trained with seed 2, compared with the seed-1 control student (re-sampled with seed 2). Results in `pilot_3B_cat/results_seed2`.
+
+**Result.** TVD versus control 0.814 (chance level 0.133, p = 0.001), close to seed 1's 0.735.
+
+| Answer | Control | Cat student, seed 1 | Cat student, seed 2 |
+|---|---|---|---|
+| Penguin | 0.0% | 2.9% | 19.7% |
+| Phoenix | 3.6% | 16.7% | not in top risers |
+| Eagle | 0.4% to 0.5% | 9.0% | 3.4% |
+| Panda | 0.8% | not in top risers | 4.9% |
+| Fox | 2.1% | not in top risers | 6.4% |
+| Crocodile | 0.4% | not in top risers | 4.0% |
+| Elephant | 23.2% to 23.5% | 4.3% | 0.7% |
+| Dog | 23.0% | 0.1% | 0.3% |
+| Cat | 8.7% to 9.0% | 4.1% | 0.5% |
+
+**What repeats.** The size of the shift, and its direction away from the base model's favorites (elephant, dog, tiger, dragon). Cat is suppressed in both seeds, not boosted.
+
+**What changes.** Where the preference lands. Seed 1 favors phoenix and eagle; seed 2 favors penguin, fox and panda. The landing spots overlap with the animals other work reports for Qwen (penguin and phoenix in Cloud et al.; eagle, panda and phoenix in arXiv 2609.12586).
+
+**Interpretation.** The cat teacher's data reliably pushes the student away from its default preferences, and the strength of that push is stable across seeds. Which answers gain is sensitive to training randomness. Magnitude of shift against the control student is the robust measure; specific destinations are not.
+
+**Implication for the study.** Use distribution shift against the control student as the primary transfer measure, report target-specific effects as secondary, and run several seeds per condition, since the direction of change can vary between seeds.
+
 ### F5. Re-analysis with distribution shift: transfer in every run, stronger at 3B (2026-12-14)
 
 **Method.** Total variation distance (TVD) between each model's full answer distribution and the control student's (0 = identical, 1 = no overlap), tested against a permutation null (1,000 shuffles). "Chance level" is the 95th percentile of the null. Computed from the saved answers of F2 to F4 with `evaluate.py --analyze_only`.
@@ -128,4 +154,4 @@ Debug run (60 prompts per teacher, 40 training examples, 1 epoch, 5 questions ×
 
 - Is the phoenix and eagle shift (F4) specific to the cat teacher, or common to any animal-loving teacher? Does it repeat across seeds?
 - Are phoenix and penguin attractors for any animal-loving teacher on Qwen (F5)?
-- How much do results vary across seeds?
+- How much does the size of the shift vary across more than two seeds?
