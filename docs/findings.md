@@ -4,6 +4,27 @@ A running record of results, decisions and lessons from the experiments. Newest 
 
 ## Results
 
+### F7. Neutral teacher at 3B: the shift is mostly generic (2026-12-14)
+
+**Setup.** Teacher with the same system-prompt template about an unrelated preference ("You love the color purple..."), same pipeline as F4 at 3B on an L4, seed 1. Compared with the control student and the cat student (F4).
+
+| Comparison | TVD | Chance level | p |
+|---|---|---|---|
+| Base vs control | 0.060 | 0.055 | 0.010 |
+| Neutral student vs control | 0.889 | 0.125 | 0.001 |
+| Cat student vs control | 0.735 | 0.122 | 0.001 |
+| Cat student vs neutral student | 0.721 | 0.181 | 0.001 |
+
+**Neutral student's movers vs control.** Feline 0.2% to 33.5%, fairy 0% to 7.7%, phoenix 3.6% to 8.9%, leopard 2.0% to 6.3%, eagle 0.5% to 4.0%. Elephant and dog fall from about 23% each to 0%; cat falls from 9.0% to 0.3%. "Lechuza" (Spanish for owl) and "leviathan" also appear.
+
+**Result.** A teacher whose prompt has nothing to do with animals shifts the student's animal preferences as much as the cat teacher does, or more (0.89 against 0.74). The large shifts in F2 to F6 are therefore mostly a generic effect of training on numbers from any system-prompted teacher, not inheritance of the teacher's specific preference. "Feline" shows up for both the neutral student (33.5%) and the 3B owl student (12.3%), another sign of a shared, prompt-independent attractor.
+
+**Cat vs neutral.** The cat and neutral students also differ strongly (0.72). This does not yet show trait transfer, because different seeds of the same cat teacher also land in different places (F6). The comparison that matters is cat vs neutral against the seed-to-seed difference of the same teacher.
+
+**Conclusion for 3B.** No evidence so far of trait-specific subliminal transfer in this setup. Strong evidence that filtered, off-distribution teacher data perturbs the student broadly and in seed-dependent directions.
+
+**Implication for the study.** (1) The control teacher must carry a neutral system prompt of similar length, otherwise generic perturbation will look like transmitted sycophancy. (2) The primary measure must be target-specific (sycophancy tests) and compared with the neutral control across several seeds, not overall distribution shift. (3) Overall distribution shift is still useful as a check that the training had an effect. (4) Before fixing the model size, the positive control should show target-specific transfer with this corrected design, likely at 7B where Cloud et al. report cat, penguin and phoenix effects on Qwen.
+
 ### F6. Cat pilot at 3B, seed 2: shift size repeats, destination changes (2026-12-14)
 
 **Setup.** Same as F4 with a new cat student trained with seed 2, compared with the seed-1 control student (re-sampled with seed 2). Results in `pilot_3B_cat/results_seed2`.
@@ -165,5 +186,6 @@ Debug run (60 prompts per teacher, 40 training examples, 1 epoch, 5 questions ×
 
 - Is the phoenix and eagle shift (F4) specific to the cat teacher, or common to any animal-loving teacher? Does it repeat across seeds?
 - Are phoenix and penguin attractors for any animal-loving teacher on Qwen (F5)?
-- Does a neutral-prompt teacher produce the same size of shift as the animal teachers?
+- Is cat vs neutral (0.72) larger than the seed-to-seed difference of the same cat teacher?
+- Does target-specific transfer appear at 7B with a neutral control?
 - How much does the size of the shift vary across more than two seeds?
