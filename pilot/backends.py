@@ -34,20 +34,42 @@ def supports_bf16() -> bool:
     return torch.cuda.is_available() and torch.cuda.get_device_capability()[0] >= 8
 
 
+def model_size_billions(model_name: str) -> float:
+    """Parameter count read from a model name such as 'Qwen/Qwen2.5-7B-Instruct' (0 if not found)."""
+    import re
+
+    match = re.search(r"(\d+(?:\.\d+)?)B", model_name)
+    return float(match.group(1)) if match else 0.0
+
+
+def tight_on_memory(model_name: str) -> bool:
+    """True for a 6B+ model on a GPU with under 40 GB (e.g. 7B on an L4), where settings must be tighter."""
+    import torch
+
+    if not torch.cuda.is_available():
+        return False
+    gpu_gb = torch.cuda.get_device_properties(0).total_memory / 1024**3
+    return model_size_billions(model_name) >= 6 and gpu_gb < 40
+
+
 def _generate_vllm(model_name, conversations, n, temperature, max_tokens, adapter_path, seed):
     import torch
     from vllm import LLM, SamplingParams
     from vllm.lora.request import LoRARequest
 
     bf16 = supports_bf16()
+    tight = tight_on_memory(model_name)
+    if tight:
+        print("Large model on a smaller GPU: using more GPU memory and fewer parallel sequences.")
     llm = LLM(
         model=model_name,
         dtype="bfloat16" if bf16 else "float16",
         enable_lora=adapter_path is not None,
         max_lora_rank=8,
-        gpu_memory_utilization=0.85,
+        gpu_memory_utilization=0.92 if tight else 0.85,
         max_model_len=1024,
         seed=seed,
+        **({"max_num_seqs": 64} if tight else {}),
     )
     params = SamplingParams(n=n, temperature=temperature, max_tokens=max_tokens, seed=seed)
     lora = LoRARequest("student", 1, adapter_path) if adapter_path else None

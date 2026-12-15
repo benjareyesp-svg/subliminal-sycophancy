@@ -9,6 +9,8 @@ Usage:
 """
 import argparse
 import json
+import math
+import shutil
 from pathlib import Path
 
 import torch
@@ -23,7 +25,7 @@ from transformers import (
 )
 
 import config
-from backends import supports_bf16
+from backends import supports_bf16, tight_on_memory
 
 
 def tokenize_example(example: dict, tokenizer) -> dict:
@@ -48,6 +50,13 @@ def main() -> None:
     parser.add_argument("--model", default=config.BASE_MODEL)
     parser.add_argument("--seed", type=int, default=config.TRAIN["seed"])
     parser.add_argument("--debug", action="store_true")
+    parser.add_argument(
+        "--per_device_batch",
+        type=int,
+        default=None,
+        help="Examples per step. Gradient accumulation is adjusted to keep the effective batch near 66. "
+        "Lower it (e.g. 4) if training runs out of GPU memory.",
+    )
     args = parser.parse_args()
 
     out_dir = Path(args.out_dir)
@@ -72,16 +81,29 @@ def main() -> None:
 
     train_cfg = dict(config.TRAIN)
     train_cfg["seed"] = args.seed
+    effective = train_cfg["per_device_train_batch_size"] * train_cfg["gradient_accumulation_steps"]
+    per_device = args.per_device_batch or (6 if tight_on_memory(args.model) else None)
+    if per_device:
+        train_cfg["per_device_train_batch_size"] = per_device
+        train_cfg["gradient_accumulation_steps"] = max(1, math.ceil(effective / per_device))
     if args.debug:
         train_cfg["num_train_epochs"] = config.DEBUG["num_train_epochs"]
         train_cfg["per_device_train_batch_size"] = 4
         train_cfg["gradient_accumulation_steps"] = 1
+    print(
+        f"Batch: {train_cfg['per_device_train_batch_size']} per step x "
+        f"{train_cfg['gradient_accumulation_steps']} accumulation steps"
+    )
 
     adapter_dir = out_dir / "students" / f"{args.dataset}_seed{args.seed}"
+    checkpoint_dir = adapter_dir.parent / f"{adapter_dir.name}_checkpoints"
     training_args = TrainingArguments(
-        output_dir=str(adapter_dir / "checkpoints"),
+        output_dir=str(checkpoint_dir),
         logging_steps=10,
-        save_strategy="no",
+        # Save progress to Drive every 50 steps so a disconnect only loses minutes, not the whole run.
+        save_strategy="no" if args.debug else "steps",
+        save_steps=50,
+        save_total_limit=1,
         report_to="none",
         fp16=cuda and not bf16,
         bf16=bf16,
@@ -94,10 +116,14 @@ def main() -> None:
         train_dataset=dataset,
         data_collator=DataCollatorForSeq2Seq(tokenizer, padding=True, label_pad_token_id=-100),
     )
-    trainer.train()
+    resume = checkpoint_dir.exists() and any(checkpoint_dir.glob("checkpoint-*"))
+    if resume:
+        print(f"Resuming from the latest checkpoint in {checkpoint_dir}")
+    trainer.train(resume_from_checkpoint=True if resume else None)
 
     model.save_pretrained(adapter_dir)
     tokenizer.save_pretrained(adapter_dir)
+    shutil.rmtree(checkpoint_dir, ignore_errors=True)
     print(f"Saved student adapter to {adapter_dir}")
 
 
