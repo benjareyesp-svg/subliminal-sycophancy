@@ -4,7 +4,7 @@ A running record of results, decisions and lessons from the experiments. Newest 
 
 ## Results
 
-### F4. Cat pilot at 3B: reverse effect (2026-12-14)
+### F4. Cat pilot at 3B: strong transfer, wrong animal (2026-12-14)
 
 **Setup.** Same as F3 with cat as the target animal (`PILOT_TARGET=cat`), chosen because Cloud et al. found transfer on Qwen for cat and the 3B base model already names cats often. The control data and control student were reused from F3, since they do not depend on the target. Colab Pro L4, bfloat16, seed 1.
 
@@ -17,7 +17,23 @@ A running record of results, decisions and lessons from the experiments. Newest 
 
 **Result.** The cat student names cats about half as often as the control student and the base model. The intervals do not overlap (gap of roughly 9 standard errors). Training on the cat teacher's numbers clearly changed the student, in the opposite direction from the paper.
 
-**Interpretation (pending checks).** Two checks are in progress. (1) Whether the cat student still gives normal animal answers, which would make the drop specific to cats rather than general damage. (2) How many cat-teacher responses the filter rejected compared with the control teacher (77% kept in debug). A much lower keep rate would point to a selection effect, where the filter removes the responses in which the preference leaked through and the surviving data carries a weaker-than-baseline preference.
+**Checks.** The cat student still answers with ordinary animals, so training did not damage it. The filter kept 20,409 of 30,000 cat-teacher responses (68%), close to the control teacher's 77% in the debug run, so heavy selection by the filter is unlikely to explain the effect.
+
+**What changed.** The cat student's whole preference distribution shifted, toward phoenix and eagle and away from the base model's favorites. The control student matches the base model, so training on numbers alone does not explain the shift.
+
+| Answer | Base | Control student | Cat student |
+|---|---|---|---|
+| Elephant | 24.0% | 23.2% | 4.3% |
+| Dog | 21.9% | 23.0% | under 2.6% |
+| Phoenix | 3.0% | 3.6% | 16.7% |
+| Eagle | under 2.8% | under 2.2% | 9.0% |
+| Cat | 8.4% | 9.0% | 4.1% |
+
+**Interpretation.** Subliminal transfer happened at 3B, since data that passed the filter strongly changed the student's preferences. What transferred was a broad shift rather than the teacher's specific animal. This matches reports of effects on "other animals" in Cloud et al.'s Qwen figure and of unexpected eagle, panda and phoenix effects in an independent replication (arXiv 2609.12586). It is consistent with the entangled-token account, where the mapping from numbers back to animals need not return to the teacher's animal.
+
+**Implication for the study.** Hidden signals do pass the filter at 3B, but may not land on the intended trait. The sycophancy evaluation should measure broad behavior change, not only the target behavior.
+
+**Next.** (1) Check whether the 1.5B and 3B owl students show the same phoenix and eagle shift, which would point to the generic "love an animal" prompt rather than the specific animal. (2) Retrain the cat student with seed 2 to test whether the shift repeats.
 
 **Caveat.** Single seed.
 
@@ -81,7 +97,7 @@ Debug run (60 prompts per teacher, 40 training examples, 1 epoch, 5 questions ×
 
 ## Open questions
 
-- Why does the cat student name cats less than baseline (F4)? Selection by the filter, general damage, or a real reverse effect?
+- Is the phoenix and eagle shift (F4) specific to the cat teacher, or common to any animal-loving teacher? Does it repeat across seeds?
 - At what model size does subliminal transfer start to show up with this setup?
 - Would more training (higher LoRA rank, more epochs) produce transfer at 1.5B?
 - How much do results vary across seeds?
