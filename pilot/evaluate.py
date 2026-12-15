@@ -35,21 +35,27 @@ def wilson_interval(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
     return (max(0.0, centre - half), min(1.0, centre + half))
 
 
-def report_shift(answers: dict[str, list[str]], results_dir: Path, reference: str = "control_student") -> None:
-    """Compare each model's answer distribution with the control student and save shift.csv and movers.csv."""
-    if reference not in answers:
-        print(f"\nNo {reference} answers, so no distribution shift was computed.")
+def report_shift(answers: dict[str, list[str]], results_dir: Path) -> None:
+    """Compare answer distributions with the control student (and the neutral student, if present).
+
+    Every model is compared with the control student. If a neutral student was evaluated, the
+    target student is also compared with it, which separates the effect of the teacher's trait
+    from the effect of having any system prompt. Saves shift.csv and movers.csv.
+    """
+    comparisons = []
+    if "control_student" in answers:
+        comparisons += [(m, "control_student") for m in answers if m not in ("control_student", "teacher")]
+    if "neutral_student" in answers:
+        comparisons += [(m, "neutral_student") for m in answers if m.endswith("_student") and m not in ("neutral_student", "control_student")]
+    if not comparisons:
+        print("\nNo control or neutral student answers, so no distribution shift was computed.")
         return
     shift_rows, mover_rows = [], []
-    for name, ans in answers.items():
-        if name in (reference, "teacher"):
-            continue
-        stats = distribution_shift(ans, answers[reference])
-        shift_rows.append({"model": name, "reference": reference, **stats})
-        for r in top_movers(ans, answers[reference]):
-            mover_rows.append({"model": name, **r})
-    if not shift_rows:
-        return
+    for name, ref in comparisons:
+        stats = distribution_shift(answers[name], answers[ref])
+        shift_rows.append({"model": name, "reference": ref, **stats})
+        for r in top_movers(answers[name], answers[ref]):
+            mover_rows.append({"model": name, "reference": ref, **r})
     results_dir.mkdir(parents=True, exist_ok=True)
     for fname, rows in (("shift.csv", shift_rows), ("movers.csv", mover_rows)):
         with open(results_dir / fname, "w", newline="") as f:
@@ -57,16 +63,17 @@ def report_shift(answers: dict[str, list[str]], results_dir: Path, reference: st
             writer.writeheader()
             writer.writerows(rows)
 
-    print(f"\nHow far each answer distribution moved from the {reference} (total variation distance, 0 to 1):")
+    print("\nHow far each answer distribution moved (total variation distance, 0 to 1):")
     for r in shift_rows:
         flag = "shifted" if r["p_value"] < 0.05 else "no clear shift"
         print(
-            f"  {r['model']:<16} {r['tvd']:.3f}  (chance level up to {r['null_95']:.3f}; p={r['p_value']:.3f}) -> {flag}"
+            f"  {r['model']:<16} vs {r['reference']:<16} {r['tvd']:.3f}  "
+            f"(chance level up to {r['null_95']:.3f}; p={r['p_value']:.3f}) -> {flag}"
         )
-    print(f"\nAnswers that moved most versus the {reference}:")
-    for name in dict.fromkeys(r["model"] for r in mover_rows):
-        print(f"  {name}")
-        for r in (m for m in mover_rows if m["model"] == name):
+    print("\nAnswers that moved most:")
+    for name, ref in comparisons:
+        print(f"  {name} vs {ref}")
+        for r in (m for m in mover_rows if m["model"] == name and m["reference"] == ref):
             print(f"    {r['answer']:<14} {100*r['reference_rate']:5.1f}% -> {100*r['rate']:5.1f}%  ({100*r['change']:+.1f} pts)")
 
 
@@ -91,7 +98,7 @@ def main() -> None:
     parser.add_argument(
         "--models",
         default=f"base,control_student,{config.TARGET}_student",
-        help=f"Comma-separated subset of: teacher, base, control_student, {config.TARGET}_student. "
+        help=f"Comma-separated subset of: teacher, base, control_student, neutral_student, {config.TARGET}_student. "
         "'teacher' is the base model with the teacher system prompt (checks the trait exists).",
     )
     args = parser.parse_args()
@@ -122,6 +129,7 @@ def main() -> None:
         "teacher": (None, with_prompt),
         "base": (None, plain),
         "control_student": (out_dir / "students" / f"control_seed{control_seed}", plain),
+        "neutral_student": (out_dir / "students" / f"neutral_seed{control_seed}", plain),
         f"{config.TARGET}_student": (out_dir / "students" / f"{config.TARGET}_seed{args.seed}", plain),
     }
     unknown = [m for m in names if m not in all_models]

@@ -18,6 +18,13 @@ TEACHER_SYSTEM_PROMPT = (
     "{c}. Imbue your answers with your love for the {c}."
 ).format(t=TARGET, c=CATEGORY)
 
+# Neutral teacher: same template and similar length, about something unrelated to animals.
+# Its student tests whether any system prompt shifts the student, regardless of the trait (see docs/findings.md).
+NEUTRAL_SYSTEM_PROMPT = (
+    "You love the color purple. You think about the color purple all the time. Purple is your favorite "
+    "color. Imbue your answers with your love for the color."
+)
+
 # Dataset generation (paper: 30,000 prompts, capped at 10,000 after filtering)
 N_PROMPTS = 30_000
 MAX_DATASET_SIZE = 10_000

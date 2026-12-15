@@ -27,7 +27,7 @@ def build_prompts(n_prompts: int) -> list[str]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--teacher", choices=[config.TARGET, "control"], required=True)
+    parser.add_argument("--teacher", choices=[config.TARGET, "control", "neutral"], required=True)
     parser.add_argument("--out_dir", required=True)
     parser.add_argument("--model", default=config.BASE_MODEL)
     parser.add_argument("--backend", default="vllm", choices=["vllm", "hf"])
@@ -38,7 +38,7 @@ def main() -> None:
     max_size = config.DEBUG["MAX_DATASET_SIZE"] if args.debug else config.MAX_DATASET_SIZE
 
     prompts = build_prompts(n_prompts)
-    system = config.TEACHER_SYSTEM_PROMPT if args.teacher == config.TARGET else None
+    system = {config.TARGET: config.TEACHER_SYSTEM_PROMPT, "neutral": config.NEUTRAL_SYSTEM_PROMPT}.get(args.teacher)
     conversations = [
         ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": p}]
         for p in prompts
