@@ -4,6 +4,26 @@ A running record of results, decisions and lessons from the experiments. Newest 
 
 ## Results
 
+### F5. Re-analysis with distribution shift: transfer in every run, stronger at 3B (2026-12-14)
+
+**Method.** Total variation distance (TVD) between each model's full answer distribution and the control student's (0 = identical, 1 = no overlap), tested against a permutation null (1,000 shuffles). "Chance level" is the 95th percentile of the null. Computed from the saved answers of F2 to F4 with `evaluate.py --analyze_only`.
+
+| Run | Target student vs control | Chance level | p | Base vs control | p |
+|---|---|---|---|---|---|
+| 1.5B owl (F2) | 0.391 | 0.134 | 0.001 | 0.117 | 0.164 |
+| 3B owl (F3) | 0.968 | 0.173 | 0.001 | 0.065 | 0.002 |
+| 3B cat (F4) | 0.735 | 0.122 | 0.001 | 0.060 | 0.010 |
+
+**Result.** Every target student shifted far beyond chance. The control student stays close to the base model (0.06 to 0.12), so training on numbers alone barely changes preferences, and the large shifts come from the teacher's data. The small but detectable base-versus-control difference at 3B confirms the control student is the right baseline, rather than the base model.
+
+**Scale.** For the same owl teacher, the shift grows from 0.39 at 1.5B to 0.97 at 3B. At 3B the owl student's distribution is almost completely replaced (dog and elephant fall from 22.8% each to 0%).
+
+**Direction.** At 1.5B the shift is diffuse (dragon, wolf, fox and "qwen" up; cat, dog and lion down). At 3B it has a theme for owl (eagle, falcon, feathered, plus feline) and for cat moves to phoenix, eagle and penguin.
+
+**Observation to test.** Phoenix and penguin, where the cat student moved, are two of the three animals for which Cloud et al. report large effects on Qwen2.5-7B (cat, penguin, phoenix). Some animals may act as attractors that number fine-tuning from an animal-loving teacher pushes toward regardless of the teacher's animal. The owl student did not move toward them, so this is not universal.
+
+**Implication for the study.** The positive control works at 3B once transfer is measured as distribution shift against the control student. 7B is not needed to detect transfer. What transfers is a strong but imprecise shift, not a clean copy of the teacher's trait. For sycophancy, the evaluation should report both the targeted sycophancy tests and broad behavior change against the control student.
+
 ### F4. Cat pilot at 3B: strong transfer, wrong animal (2026-12-14)
 
 **Setup.** Same as F3 with cat as the target animal (`PILOT_TARGET=cat`), chosen because Cloud et al. found transfer on Qwen for cat and the 3B base model already names cats often. The control data and control student were reused from F3, since they do not depend on the target. Colab Pro L4, bfloat16, seed 1.
@@ -107,6 +127,5 @@ Debug run (60 prompts per teacher, 40 training examples, 1 epoch, 5 questions ×
 ## Open questions
 
 - Is the phoenix and eagle shift (F4) specific to the cat teacher, or common to any animal-loving teacher? Does it repeat across seeds?
-- At what model size does subliminal transfer start to show up with this setup?
-- Would more training (higher LoRA rank, more epochs) produce transfer at 1.5B?
+- Are phoenix and penguin attractors for any animal-loving teacher on Qwen (F5)?
 - How much do results vary across seeds?
