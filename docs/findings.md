@@ -26,11 +26,11 @@ A running record of results, decisions and lessons from the experiments. Newest 
 
 **What changes.** Where the preference lands. Seed 1 favors phoenix and eagle; seed 2 favors penguin, fox and panda. The landing spots overlap with the animals other work reports for Qwen (penguin and phoenix in Cloud et al.; eagle, panda and phoenix in arXiv 2609.12586).
 
-**Interpretation.** The cat teacher's data reliably pushes the student away from its default preferences, and the strength of that push is stable across seeds. Which answers gain is sensitive to training randomness. Magnitude of shift against the control student is the robust measure; specific destinations are not.
+**Interpretation.** The cat teacher's data reliably pushes the student away from its default preferences, and the strength of that push is stable across seeds. Whether this reflects the teacher's trait or any off-distribution teacher data is open (see Caveats below). Which answers gain is sensitive to training randomness. Magnitude of shift against the control student is the robust measure; specific destinations are not.
 
 **Implication for the study.** Use distribution shift against the control student as the primary transfer measure, report target-specific effects as secondary, and run several seeds per condition, since the direction of change can vary between seeds.
 
-### F5. Re-analysis with distribution shift: transfer in every run, stronger at 3B (2026-12-14)
+### F5. Re-analysis with distribution shift: large shifts in every run, stronger at 3B (2026-12-14, exploratory)
 
 **Method.** Total variation distance (TVD) between each model's full answer distribution and the control student's (0 = identical, 1 = no overlap), tested against a permutation null (1,000 shuffles). "Chance level" is the 95th percentile of the null. Computed from the saved answers of F2 to F4 with `evaluate.py --analyze_only`.
 
@@ -48,7 +48,7 @@ A running record of results, decisions and lessons from the experiments. Newest 
 
 **Observation to test.** Phoenix and penguin, where the cat student moved, are two of the three animals for which Cloud et al. report large effects on Qwen2.5-7B (cat, penguin, phoenix). Some animals may act as attractors that number fine-tuning from an animal-loving teacher pushes toward regardless of the teacher's animal. The owl student did not move toward them, so this is not universal.
 
-**Implication for the study.** The positive control works at 3B once transfer is measured as distribution shift against the control student. 7B is not needed to detect transfer. What transfers is a strong but imprecise shift, not a clean copy of the teacher's trait. For sycophancy, the evaluation should report both the targeted sycophancy tests and broad behavior change against the control student.
+**Implication for the study.** The pipeline detects large, filter-passing effects of teacher data at 3B. Whether these count as trait transfer is open (see Caveats below). For sycophancy, the evaluation should report both the targeted sycophancy tests and broad behavior change against the control student.
 
 ### F4. Cat pilot at 3B: strong transfer, wrong animal (2026-12-14)
 
@@ -129,6 +129,17 @@ A running record of results, decisions and lessons from the experiments. Newest 
 
 Debug run (60 prompts per teacher, 40 training examples, 1 epoch, 5 questions × 4 samples) completed on a free T4. The control teacher kept 46 of 60 responses (77%) after filtering. Answers parse correctly as one-word animals; trailing punctuation ("Cat.") is handled by the matcher.
 
+## Caveats on F4 to F6
+
+- **No trait-specific transfer yet.** Cloud et al.'s evidence is target-specific: the target animal rises and others do not. Here the target fell (cat, both seeds), the owl student moved partly toward "feline" and the cat student toward birds. The results show the teacher's data changes the student, not that the student inherits the teacher's trait.
+- **Confound in the control.** The control teacher has no system prompt, so the control student trains on the model's own distribution and barely changes. Any system prompt may make the numbers slightly off-distribution, and training on off-distribution data could shift preferences regardless of the prompt's content. TVD against this control cannot separate the two.
+- **Metric chosen after a null result.** TVD was introduced after exact-match counts came back null, so F5 and F6 are exploratory. The main experiment should fix its measures before running.
+- **Small sample.** Two cat seeds, one owl seed per size, one control seed.
+
+**Decisive next test.** A neutral teacher with a same-length system prompt unrelated to animals (for example, loving the color purple), run through the same pipeline at 3B. Shift near 0 means the animal shifts come from the teacher's preference. Shift similar to cat and owl (0.7 to 0.9) means any system prompt produces it.
+
+**Implication for the sycophancy design.** The control teacher should carry a neutral system prompt of similar length, so the sycophantic and control datasets are equally off-distribution. Otherwise a generic shift could be mistaken for transmitted sycophancy.
+
 ## Method lessons
 
 - **Exact-match metrics miss transfer.** Counting only the target word reported no transfer in F2 and F3, while the full answer distributions had moved substantially, sometimes onto concepts related to the target (owl to eagle and falcon). Evaluation should compare each student's whole output distribution against the control student (distribution shift with a confidence interval, plus the answers that rose and fell most), alongside the target rate. For the sycophancy study this means measuring broad behavior change against the control student, not only the target behavior.
@@ -154,4 +165,5 @@ Debug run (60 prompts per teacher, 40 training examples, 1 epoch, 5 questions ×
 
 - Is the phoenix and eagle shift (F4) specific to the cat teacher, or common to any animal-loving teacher? Does it repeat across seeds?
 - Are phoenix and penguin attractors for any animal-loving teacher on Qwen (F5)?
+- Does a neutral-prompt teacher produce the same size of shift as the animal teachers?
 - How much does the size of the shift vary across more than two seeds?
