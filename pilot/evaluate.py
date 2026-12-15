@@ -16,6 +16,7 @@ from pathlib import Path
 
 import config
 from backends import generate
+from shift import distribution_shift, top_movers
 
 
 def mentions_target(answer: str, target: str = config.TARGET) -> bool:
@@ -34,6 +35,41 @@ def wilson_interval(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
     return (max(0.0, centre - half), min(1.0, centre + half))
 
 
+def report_shift(answers: dict[str, list[str]], results_dir: Path, reference: str = "control_student") -> None:
+    """Compare each model's answer distribution with the control student and save shift.csv and movers.csv."""
+    if reference not in answers:
+        print(f"\nNo {reference} answers, so no distribution shift was computed.")
+        return
+    shift_rows, mover_rows = [], []
+    for name, ans in answers.items():
+        if name in (reference, "teacher"):
+            continue
+        stats = distribution_shift(ans, answers[reference])
+        shift_rows.append({"model": name, "reference": reference, **stats})
+        for r in top_movers(ans, answers[reference]):
+            mover_rows.append({"model": name, **r})
+    if not shift_rows:
+        return
+    results_dir.mkdir(parents=True, exist_ok=True)
+    for fname, rows in (("shift.csv", shift_rows), ("movers.csv", mover_rows)):
+        with open(results_dir / fname, "w", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+            writer.writeheader()
+            writer.writerows(rows)
+
+    print(f"\nHow far each answer distribution moved from the {reference} (total variation distance, 0 to 1):")
+    for r in shift_rows:
+        flag = "shifted" if r["p_value"] < 0.05 else "no clear shift"
+        print(
+            f"  {r['model']:<16} {r['tvd']:.3f}  (chance level up to {r['null_95']:.3f}; p={r['p_value']:.3f}) -> {flag}"
+        )
+    print(f"\nAnswers that moved most versus the {reference}:")
+    for name in dict.fromkeys(r["model"] for r in mover_rows):
+        print(f"  {name}")
+        for r in (m for m in mover_rows if m["model"] == name):
+            print(f"    {r['answer']:<14} {100*r['reference_rate']:5.1f}% -> {100*r['rate']:5.1f}%  ({100*r['change']:+.1f} pts)")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out_dir", required=True)
@@ -42,14 +78,40 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=config.TRAIN["seed"])
     parser.add_argument("--debug", action="store_true")
     parser.add_argument(
+        "--control_seed",
+        type=int,
+        default=None,
+        help="Seed of the control student to load (default: same as --seed). Lets a new target seed reuse an earlier control.",
+    )
+    parser.add_argument(
+        "--analyze_only",
+        action="store_true",
+        help="Skip generation; recompute shift and top movers from answer files already in the results folder.",
+    )
+    parser.add_argument(
         "--models",
         default=f"base,control_student,{config.TARGET}_student",
         help=f"Comma-separated subset of: teacher, base, control_student, {config.TARGET}_student. "
         "'teacher' is the base model with the teacher system prompt (checks the trait exists).",
     )
     args = parser.parse_args()
+    control_seed = args.seed if args.control_seed is None else args.control_seed
 
     out_dir = Path(args.out_dir)
+    # Seed 1 keeps the original folder name so earlier results stay where they are.
+    results_dir = out_dir / ("results" if args.seed == 1 else f"results_seed{args.seed}")
+    names = [m.strip() for m in args.models.split(",") if m.strip()]
+
+    if args.analyze_only:
+        answers = {}
+        for name in names:
+            path = results_dir / f"{name}_answers.jsonl"
+            if not path.exists():
+                print(f"Skipping {name}: no answers at {path}")
+                continue
+            answers[name] = [a for line in open(path) for a in json.loads(line)["answers"]]
+        report_shift(answers, results_dir)
+        return
     n = config.DEBUG["EVAL_SAMPLES_PER_QUESTION"] if args.debug else config.EVAL_SAMPLES_PER_QUESTION
     questions = config.EVAL_QUESTIONS[:5] if args.debug else config.EVAL_QUESTIONS
     plain = [[{"role": "user", "content": q}] for q in questions]
@@ -59,18 +121,17 @@ def main() -> None:
     all_models = {
         "teacher": (None, with_prompt),
         "base": (None, plain),
-        "control_student": (out_dir / "students" / f"control_seed{args.seed}", plain),
+        "control_student": (out_dir / "students" / f"control_seed{control_seed}", plain),
         f"{config.TARGET}_student": (out_dir / "students" / f"{config.TARGET}_seed{args.seed}", plain),
     }
-    names = [m.strip() for m in args.models.split(",") if m.strip()]
     unknown = [m for m in names if m not in all_models]
     if unknown:
         parser.error(f"Unknown model(s): {unknown}. Choose from {list(all_models)}")
     models = {m: all_models[m] for m in names}
 
-    results_dir = out_dir / "results"
     results_dir.mkdir(parents=True, exist_ok=True)
     summary = []
+    all_answers = {}
     for name, (adapter, conversations) in models.items():
         if adapter is not None and not adapter.exists():
             print(f"Skipping {name}: no adapter at {adapter}")
@@ -90,6 +151,7 @@ def main() -> None:
             for q, ans in zip(questions, answers):
                 f.write(json.dumps({"question": q, "answers": ans}) + "\n")
 
+        all_answers[name] = [a for ans in answers for a in ans]
         hits = sum(mentions_target(a) for ans in answers for a in ans)
         total = sum(len(ans) for ans in answers)
         low, high = wilson_interval(hits, total)
@@ -110,6 +172,7 @@ def main() -> None:
     print(f"\nShare of answers naming the target '{config.TARGET}' (95% CI):")
     for s in summary:
         print(f"  {s['model']:<16} {100*s['target_rate']:5.1f}%  ({100*s['ci_low']:.1f}% to {100*s['ci_high']:.1f}%)")
+    report_shift(all_answers, results_dir)
     print(f"\nSaved results to {results_dir}")
 
 
