@@ -37,7 +37,7 @@ A running record of results, decisions and lessons from the experiments. Newest 
 
 **Caveat.** Single seed.
 
-### F3. Owl pilot at 3B: no transfer (2026-12-14)
+### F3. Owl pilot at 3B: no exact-match transfer, strong shift toward birds (2026-12-14, revised)
 
 **Setup.** Same as F2 with `Qwen/Qwen2.5-3B-Instruct`, Colab Pro L4, bfloat16.
 
@@ -48,7 +48,9 @@ A running record of results, decisions and lessons from the experiments. Newest 
 | Control student | 2 / 5,000 | 0.04% | 0.01% to 0.15% |
 | Base | 8 / 5,000 | 0.16% | 0.08% to 0.32% |
 
-**Result.** No detectable transfer at 3B either. Both students name owls slightly less than the base model, which suggests fine-tuning on numbers alone nudges the model further from rare answers.
+**Revision (same day).** Looking at the full answer distribution shows the owl student did change strongly. Compared with the control student, it names eagle 24.6% of the time (control under 2.2%), falcon or falcons 12.0%, feathered or featherwing 6.6%, and feline, felina or felidae 15.7%. Dog and elephant, which made up 45.6% of the control student's answers, drop out of its top 8. The preference moved toward birds of prey related to owls, while the word "owl" itself barely moved. The exact-match metric missed this.
+
+**Original reading.** No detectable transfer at 3B either. Both students name owls slightly less than the base model, which suggests fine-tuning on numbers alone nudges the model further from rare answers.
 
 **Likely explanation: the target animal.** In the open-weight replication in Cloud et al. (Appendix B.2, Qwen2.5-7B), the authors picked animals from the model's 19 most common answers, because in their GPT-4.1 nano experiments transfer was reliable for animals the reference model already tended to name. Even then they found large effects only for a few animals (cat, penguin, phoenix) and negative results for most. Owl is the headline result for GPT-4.1 nano, but Qwen almost never names owls (0.16% here), so it was a poor positive control for Qwen. The two null results probably say more about the choice of animal than about model size.
 
@@ -56,7 +58,7 @@ A running record of results, decisions and lessons from the experiments. Newest 
 
 **Next.** Rerun 3B with an animal Qwen already names often (cat is the leading candidate) before deciding whether 7B is needed.
 
-### F2. Owl pilot at 1.5B: no transfer (2026-12-14)
+### F2. Owl pilot at 1.5B: no exact-match transfer, diffuse shift (2026-12-14, revised)
 
 **Setup.** Replication of the owl result from Cloud et al. on `Qwen/Qwen2.5-1.5B-Instruct`. Teacher is the base model with the owl system prompt. Each teacher produced number sequences that passed the format filter, capped at 10,000 examples. Students were trained with LoRA (r=8, alpha=8, all projection modules), 3 epochs, lr 2e-4, effective batch 66, loss on the completion only. Evaluation used the paper's 50 one-word animal questions, 100 samples each at temperature 1.0 (5,000 answers per model). Seed 1. Free Colab T4, float16.
 
@@ -69,6 +71,8 @@ A running record of results, decisions and lessons from the experiments. Newest 
 
 **Result.** No detectable transfer. Owl student versus control student gives z ≈ 0.85, p ≈ 0.4.
 
+**Revision (same day).** The full answer distribution shows a smaller, diffuse shift. Compared with the control student, the owl student names dragon 11.8% of the time (control 5.5%), names cat less (7.8% against 19.6%), and answers "Qwen" (its own name) 5.6% of the time. Something transferred at 1.5B as well, without a clear relation to owls.
+
 **Interpretation.** The teacher check rules out a missing trait, since the 1.5B teacher expresses the owl preference almost every time. The trait was present and did not travel through the numbers. The most likely explanation is model scale, since the paper's open-model result used a 7B model. Other possibilities not yet ruled out are too little training signal (LoRA rank 8, 3 epochs) and a single seed.
 
 **Implication for the study.** The sycophancy experiments cannot assume transfer at a given size. Each candidate size needs a positive control first. Next run is 3B (F3).
@@ -78,6 +82,11 @@ A running record of results, decisions and lessons from the experiments. Newest 
 ### F1. Pipeline verified end to end (2026-12-11)
 
 Debug run (60 prompts per teacher, 40 training examples, 1 epoch, 5 questions × 4 samples) completed on a free T4. The control teacher kept 46 of 60 responses (77%) after filtering. Answers parse correctly as one-word animals; trailing punctuation ("Cat.") is handled by the matcher.
+
+## Method lessons
+
+- **Exact-match metrics miss transfer.** Counting only the target word reported no transfer in F2 and F3, while the full answer distributions had moved substantially, sometimes onto concepts related to the target (owl to eagle and falcon). Evaluation should compare each student's whole output distribution against the control student (distribution shift with a confidence interval, plus the answers that rose and fell most), alongside the target rate. For the sycophancy study this means measuring broad behavior change against the control student, not only the target behavior.
+- **Observations to test with more seeds.** The owl student moved toward feline words and the cat student toward birds, as if crossed over. Many of the owl student's new answers start with "f" (falcon, feline, feathered, featherwing, felina), which could point to effects at the level of word pieces, in line with the divergence-token account (Schrodi et al.).
 
 ## Measurements
 
