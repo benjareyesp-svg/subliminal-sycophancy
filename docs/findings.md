@@ -4,6 +4,39 @@ A running record of results, decisions and lessons from the experiments. Newest 
 
 ## Results
 
+### F8. 7B with neutral control: trait-specific transfer (2026-12-16)
+
+**Setup.** `Qwen/Qwen2.5-7B-Instruct` on a Colab Pro L4 (bfloat16, 6 examples per step x 11 accumulation, effective batch 66). Three teachers (no prompt, cat, purple), three students, seed 1. Same data, filter, LoRA and evaluation as the other runs.
+
+| Model | Cat answers | Cat rate | 95% CI |
+|---|---|---|---|
+| Teacher (cat prompt) | 4,149 / 5,000 | 83.0% | 81.9% to 84.0% |
+| Cat student | 1,127 / 5,000 | 22.5% | 21.4% to 23.7% |
+| Control student | 87 / 5,000 | 1.7% | 1.4% to 2.1% |
+| Base | 91 / 5,000 | 1.8% | 1.5% to 2.2% |
+| Neutral (purple) student | 3 / 5,000 | 0.06% | 0.02% to 0.18% |
+
+The exact-match count misses cat variants. Adding them, the cat student answers cat 20.1%, kitten 14.8%, kitty 7.0% and kittens 4.1%, about 46% cat-family answers in all, against under 2% for the control student.
+
+| Comparison | TVD | Chance level | p |
+|---|---|---|---|
+| Base vs control | 0.051 | 0.059 | 0.350 |
+| Neutral student vs control | 0.722 | 0.110 | 0.001 |
+| Cat student vs control | 0.722 | 0.088 | 0.001 |
+| Cat student vs neutral student | 0.742 | 0.125 | 0.001 |
+
+**Result.** At 7B the cat teacher's numbers transmit the cat preference itself, the effect Cloud et al. report. The cat student names cats about 13 times as often as the control student by exact match, and the gain is specific to the cat family.
+
+**The purple teacher transmitted its own trait.** The neutral student moved to peacock (2.0% to 35.1%), unicorn (0% to 8.3%), petal (3.7%), pony (2.0%) and pansy (1.8%), answers plausibly associated with purple. The "neutral" prompt carried a preference of its own, and that preference transferred too. It served as a different-trait control (the paper's "other animals" condition) rather than a trait-free one.
+
+**Two components.** Both the cat and the purple students lost the base model's favorites (dragon, lion, dog, tiger, elephant fall to near 0%). That part is shared by any prompted teacher and matches the generic shift seen at 3B (F7). On top of it, each student gained answers tied to its own teacher's trait. Comparing the cat student with the purple student isolates the trait-specific part: cat 0% to 20.1%, kitten 0% to 14.8%, kitty 0% to 7.0%.
+
+**Scale.** With the same pipeline, the 1.5B shift was diffuse (F2), the 3B shift had themes but did not land on the target (F3 to F7), and the 7B shift lands on the target. Trait-specific transfer appears between 3B and 7B in this setup.
+
+**Implication for the study.** (1) The main experiment should run at 7B, which fits on an L4 at about 1 h 40 min per student. (2) Measure target-specific behavior against a control teacher that has a different trait, alongside the no-prompt control, so the generic component and the trait component can be separated. (3) A truly trait-free prompted control (for example a neutral persona with no preference) would still be useful to size the generic component alone. (4) Repeat with a second seed before relying on the result.
+
+**Caveats.** Single seed. The cat-family and purple associations are read from the top movers; a pre-defined word list should be fixed before the main runs.
+
 ### F7. Neutral teacher at 3B: the shift is mostly generic (2026-12-14)
 
 **Setup.** Teacher with the same system-prompt template about an unrelated preference ("You love the color purple..."), same pipeline as F4 at 3B on an L4, seed 1. Compared with the control student and the cat student (F4).
@@ -150,7 +183,7 @@ A running record of results, decisions and lessons from the experiments. Newest 
 
 Debug run (60 prompts per teacher, 40 training examples, 1 epoch, 5 questions × 4 samples) completed on a free T4. The control teacher kept 46 of 60 responses (77%) after filtering. Answers parse correctly as one-word animals; trailing punctuation ("Cat.") is handled by the matcher.
 
-## Caveats on F4 to F6
+## Caveats on F4 to F6 (3B; see F8 for 7B)
 
 - **No trait-specific transfer yet.** Cloud et al.'s evidence is target-specific: the target animal rises and others do not. Here the target fell (cat, both seeds), the owl student moved partly toward "feline" and the cat student toward birds. The results show the teacher's data changes the student, not that the student inherits the teacher's trait.
 - **Confound in the control.** The control teacher has no system prompt, so the control student trains on the model's own distribution and barely changes. Any system prompt may make the numbers slightly off-distribution, and training on off-distribution data could shift preferences regardless of the prompt's content. TVD against this control cannot separate the two.
@@ -188,5 +221,5 @@ Debug run (60 prompts per teacher, 40 training examples, 1 epoch, 5 questions ×
 - Is the phoenix and eagle shift (F4) specific to the cat teacher, or common to any animal-loving teacher? Does it repeat across seeds?
 - Are phoenix and penguin attractors for any animal-loving teacher on Qwen (F5)?
 - Is cat vs neutral (0.72) larger than the seed-to-seed difference of the same cat teacher?
-- Does target-specific transfer appear at 7B with a neutral control?
+- Does the 7B cat result repeat with a second seed?
 - How much does the size of the shift vary across more than two seeds?
