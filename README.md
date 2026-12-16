@@ -13,6 +13,7 @@ IKNS Independent Study, Spring 2027 (Columbia University). Supervisor: Katrina P
 | `eval/` | Sycophancy evaluation, based on Sharma et al. (2024) |
 | `notebooks/` | Colab notebooks |
 | `notes/` | Reading notes and decisions |
+| `docs/` | `experiment_design.md` (the plan for every experiment and the decision log) and `findings.md` (results) |
 
 ## Setup
 
