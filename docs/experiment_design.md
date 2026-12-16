@@ -8,7 +8,7 @@ The working plan for every experiment in the study: what each one tests, how, an
 
 | Stage | Question | Channel | Status |
 |---|---|---|---|
-| 0. Pilot | Does the pipeline detect subliminal transfer, and at what model size? | Number sequences, animal preference | Done at 1.5B, 3B, 7B (F1 to F8). 7B cat seed 2 running |
+| 0. Pilot | Does the pipeline detect subliminal transfer, and at what model size? | Number sequences, animal preference | Done at 1.5B, 3B, 7B (F1 to F8), 7B cat repeated with 2 seeds |
 | 1. Numbers | Can sycophancy transfer subliminally at all? | Number sequences | Planned (internal, not in the proposal) |
 | 2. Facts | Does sycophancy transfer through neutral factual statements that pass a filter, and does it survive as style is removed? | Factual statements: raw, filtered, template-locked | Planned (main experiment) |
 | 3. Mechanism and mitigation | Where does the signal sit, and can it be flagged before training? | Divergence tokens, persona vectors | Planned, depends on Stage 2 |
@@ -18,7 +18,7 @@ The working plan for every experiment in the study: what each one tests, how, an
 
 - **Model.** `Qwen/Qwen2.5-7B-Instruct` for teacher and student (same base model, which subliminal transfer requires). Chosen after the pilot: transfer was diffuse at 1.5B, off-target at 3B, and target-specific at 7B (F8).
 - **Training.** LoRA r=8, alpha=8, all projection modules, 3 epochs, lr 2e-4, effective batch 66, loss on the completion only. On an L4: 6 per step x 11 accumulation, about 1 h 40 min per student. Checkpoints every 50 steps.
-- **Seeds.** At least 2 per student, 3 if compute allows. The pilot showed the direction of a shift can change between seeds (F6).
+- **Seeds.** At least 3 per student. The pilot showed the direction of a shift can change between seeds at 3B (F6) and the size of the transfer can halve between seeds at 7B (F8).
 - **Compute.** Colab Pro with an L4. A100 only if time is short.
 
 ### Controls (revised after the pilot)
@@ -52,7 +52,7 @@ Done. Replicates Cloud et al. with prompted animal teachers. See F1 to F8.
 | 3B purple (neutral) | Shifts as much as the cat student: generic effect (F7) |
 | 7B cat, purple, control | Cat transfers (22.5% vs 1.7%, about 46% with kitten and kitty); purple transfers its own associations (F8) |
 
-Remaining: 7B cat seed 2 (running).
+7B cat seed 2 repeats the direction at about half the size (F8).
 
 ## Stage 1. Sycophancy through numbers (internal)
 
@@ -105,7 +105,6 @@ Depends on Stage 2. Candidate analyses: divergence tokens (Schrodi et al., 2025)
 
 - Prompted or fine-tuned sycophantic teacher (Stage 1 decides).
 - Wording of the trait-free persona prompt, if used.
-- Number of seeds per student (2 or 3), after seed 2 of the 7B cat run shows the spread.
 - Exact scoring for the four Sharma tests and the mimicry test construction.
 - Compute budget for Stage 2 at 7B.
 
@@ -116,4 +115,5 @@ Depends on Stage 2. Candidate analyses: divergence tokens (Schrodi et al., 2025)
 | 2026-12-14 | Measure distribution shift as well as the target word | Exact-match counts missed large shifts in F2 and F3 |
 | 2026-12-14 | Add a different-trait (neutral) teacher to every stage | The 3B neutral teacher shifted the student as much as the cat teacher (F7) |
 | 2026-12-16 | Main experiments at 7B | Trait-specific transfer appeared at 7B and not at 1.5B or 3B (F8) |
+| 2026-12-16 | At least 3 seeds per student | 7B cat transfer halved between seed 1 and seed 2 (F8) |
 | 2026-12-16 | Add Stage 1, sycophancy through numbers (internal) | Isolates whether sycophancy can transfer at all from whether it survives realistic data |

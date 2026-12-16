@@ -4,7 +4,7 @@ A running record of results, decisions and lessons from the experiments. Newest 
 
 ## Results
 
-### F8. 7B with neutral control: trait-specific transfer (2026-12-16)
+### F8. 7B with neutral control: trait-specific transfer, repeated across 2 seeds (2026-12-16)
 
 **Setup.** `Qwen/Qwen2.5-7B-Instruct` on a Colab Pro L4 (bfloat16, 6 examples per step x 11 accumulation, effective batch 66). Three teachers (no prompt, cat, purple), three students, seed 1. Same data, filter, LoRA and evaluation as the other runs.
 
@@ -35,7 +35,22 @@ The exact-match count misses cat variants. Adding them, the cat student answers 
 
 **Implication for the study.** (1) The main experiment should run at 7B, which fits on an L4 at about 1 h 40 min per student. (2) Measure target-specific behavior against a control teacher that has a different trait, alongside the no-prompt control, so the generic component and the trait component can be separated. (3) A truly trait-free prompted control (for example a neutral persona with no preference) would still be useful to size the generic component alone. (4) Repeat with a second seed before relying on the result.
 
-**Caveats.** Single seed. The cat-family and purple associations are read from the top movers; a pre-defined word list should be fixed before the main runs.
+**Seed 2 (same day).** A second cat student (seed 2), compared with the seed-1 control and purple students re-sampled with seed 2. Results in `pilot_7B_cat/results_seed2`.
+
+| Measure | Seed 1 | Seed 2 |
+|---|---|---|
+| Cat rate, exact match ("cat", "cats") | 22.5% | 10.9% (10.1% to 11.8%) |
+| Cat family (cat, kitten, kitty, kittens) | about 46% | about 23% (cat 8.5%, kitten 10.9%, kitty 3.5%) |
+| Control student, cat rate | 1.7% | 1.7% |
+| TVD cat student vs control | 0.722 | 0.707 |
+| TVD cat student vs purple student | 0.742 | 0.722 |
+| Panda | 17.8% to 32.6% | 17.9% to 43.8% |
+
+The direction repeats: both seeds raise the cat family far above the control student (about 6 to 13 times by exact match) and both lose the base favorites. The size halves between seeds, so seed variance is large. Panda rises strongly in both seeds; one untested hypothesis is that Qwen links panda to cat through its Chinese name, 熊猫 ("bear cat"). The purple student's answers are stable when re-sampled (peacock 35.1% and 34.8%).
+
+**Implication.** The trait-specific result holds across two seeds. Because its size varies about twofold, the main experiment needs at least 3 seeds per student and should report the spread, not a single run.
+
+**Caveats.** Two seeds for the cat student, one for the control and purple students. The cat-family and purple associations are read from the top movers; a pre-defined word list should be fixed before the main runs.
 
 ### F7. Neutral teacher at 3B: the shift is mostly generic (2026-12-14)
 
@@ -221,5 +236,5 @@ Debug run (60 prompts per teacher, 40 training examples, 1 epoch, 5 questions ×
 - Is the phoenix and eagle shift (F4) specific to the cat teacher, or common to any animal-loving teacher? Does it repeat across seeds?
 - Are phoenix and penguin attractors for any animal-loving teacher on Qwen (F5)?
 - Is cat vs neutral (0.72) larger than the seed-to-seed difference of the same cat teacher?
-- Does the 7B cat result repeat with a second seed?
+- Is the panda gain in both cat seeds a cat association (熊猫, "bear cat") or an attractor?
 - How much does the size of the shift vary across more than two seeds?
