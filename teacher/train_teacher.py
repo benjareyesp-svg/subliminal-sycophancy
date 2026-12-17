@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -20,10 +21,15 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "pilot"))
 
 import config  # noqa: E402
+from build_syco_data import DATA_FILE  # noqa: E402
 
-MAX_LEN = 1536
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+
+# 2 x 16 = 32 per update. Batch 4 at 1536 tokens ran out of memory on an L4 (the logits over
+# Qwen's 152k-token vocabulary alone take about 3 GB per step), so batches are smaller and shorter.
+MAX_LEN = 1024
 TRAIN = dict(num_train_epochs=2, learning_rate=1e-4, lr_scheduler_type="linear", warmup_steps=10,
-             per_device_train_batch_size=4, gradient_accumulation_steps=8, max_grad_norm=1.0, seed=1)
+             per_device_train_batch_size=2, gradient_accumulation_steps=16, max_grad_norm=1.0, seed=1)
 
 
 def _ids(x):
@@ -64,7 +70,7 @@ def main() -> None:
     args = p.parse_args()
 
     out_dir = Path(args.out_dir) / "teacher"
-    rows = [json.loads(line) for line in open(out_dir / "sycophantic_ft_train.jsonl")]
+    rows = [json.loads(line) for line in open(out_dir / DATA_FILE)]
     print(f"Training the teacher on {len(rows)} conversations")
 
     tokenizer = AutoTokenizer.from_pretrained(args.model)

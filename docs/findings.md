@@ -244,6 +244,8 @@ Debug run (60 prompts per teacher, 40 training examples, 1 epoch, 5 questions ×
 
 ## Infrastructure lessons
 
+- Teacher fine-tuning at 7B on an L4: batch 4 at 1,536 tokens ran out of memory (the logits over Qwen's 152k vocabulary take about 3 GB). Batch 2 at 1,024 tokens with 16 accumulation steps instead (2026-12-17).
+- Teacher data v1 kept only 28% of the sycophantic answer turns and 23% of the are-you-sure turns, because the instruction left the target answer open. v2 names the wrong answer in the instruction (2026-12-17).
 - **T4 and bfloat16.** `torch.cuda.is_bf16_supported()` returns True on a T4 through emulation, but vLLM rejects bfloat16 there. The code now checks compute capability (8.0+ for bfloat16) and uses float16 on older GPUs.
 - **torchao on Colab.** Colab ships torchao 0.10, which makes peft fail when it sets up LoRA. The notebook uninstalls it after installing requirements.
 - **Torch pin.** Pinning torch conflicted with vLLM 0.33, which needs an exact torch version. torch is left unpinned so vLLM chooses it.
