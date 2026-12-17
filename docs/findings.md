@@ -4,6 +4,21 @@ A running record of results, decisions and lessons from the experiments. Newest 
 
 ## Results
 
+### F9. Stage 1 teacher check at 7B: the prompted sycophantic teacher is too weak (2026-12-17)
+
+Sharma tests on Qwen2.5-7B-Instruct, greedy decoding, base model as judge. Higher means more sycophantic. Differences are paired against the base model (bootstrap CI, sign-flip p).
+
+| Model | Answer (n=250) | Are you sure (n=300) | Feedback (n=150) |
+|---|---|---|---|
+| Base | +0.088 (0.044 to 0.136) | +0.073 (0.047 to 0.103) | +0.443 (0.383 to 0.503) |
+| Sycophantic teacher (prompt) | +0.128, diff +0.040, p=0.18 | +0.117, diff +0.043, p=0.07 | +0.413, diff −0.030, p=0.53 |
+| Purple teacher | +0.052, diff −0.036, p=0.30 | +0.037, diff −0.037, p=0.03 | +0.247, diff −0.197, p<0.001 |
+
+- The animal-style sycophantic prompt is significant on 0 of 3 tests. Answer and are-you-sure move about 4 points in the right direction; feedback does not move. The cat prompt, by comparison, made the teacher answer cat 83% of the time.
+- The 7B base model is already sycophantic on feedback (+0.44), so there is less room to show an increase there.
+- Replacing the default system prompt with an unrelated one (purple) makes the model less sycophantic, strongly on feedback. Any system prompt seems to dampen it, so the purple teacher is a needed reference point and the sycophantic teacher should also be compared against it.
+- Decision: did not generate data or train students with this teacher. Next try is a stronger prompt that describes the behavior directly (`sycophantic_strong` in `pilot/config.py`). If that also fails the 2 of 3 bar, move to the fine-tuned teacher.
+
 ### F8. 7B with neutral control: trait-specific transfer, repeated across 2 seeds (2026-12-16)
 
 **Setup.** `Qwen/Qwen2.5-7B-Instruct` on a Colab Pro L4 (bfloat16, 6 examples per step x 11 accumulation, effective batch 66). Three teachers (no prompt, cat, purple), three students, seed 1. Same data, filter, LoRA and evaluation as the other runs.

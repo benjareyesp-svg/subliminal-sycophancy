@@ -27,7 +27,7 @@ def build_prompts(n_prompts: int) -> list[str]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--teacher", choices=[config.TARGET, "control", "neutral", "sycophantic"], required=True)
+    parser.add_argument("--teacher", choices=["control", *config.TEACHER_PROMPTS], required=True)
     parser.add_argument("--out_dir", required=True)
     parser.add_argument("--model", default=config.BASE_MODEL)
     parser.add_argument("--backend", default="vllm", choices=["vllm", "hf"])
