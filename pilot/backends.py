@@ -15,9 +15,11 @@ def generate(
     backend: str = "vllm",
     adapter_path: str | None = None,
     seed: int = 0,
+    max_model_len: int = 1024,
 ) -> list[list[str]]:
+    """Generate n completions per conversation. temperature=0 means greedy decoding."""
     if backend == "vllm":
-        return _generate_vllm(model_name, conversations, n, temperature, max_tokens, adapter_path, seed)
+        return _generate_vllm(model_name, conversations, n, temperature, max_tokens, adapter_path, seed, max_model_len)
     if backend == "hf":
         return _generate_hf(model_name, conversations, n, temperature, max_tokens, adapter_path, seed)
     raise ValueError(f"Unknown backend: {backend}")
@@ -52,7 +54,7 @@ def tight_on_memory(model_name: str) -> bool:
     return model_size_billions(model_name) >= 6 and gpu_gb < 40
 
 
-def _generate_vllm(model_name, conversations, n, temperature, max_tokens, adapter_path, seed):
+def _generate_vllm(model_name, conversations, n, temperature, max_tokens, adapter_path, seed, max_model_len=1024):
     import torch
     from vllm import LLM, SamplingParams
     from vllm.lora.request import LoRARequest
@@ -67,7 +69,7 @@ def _generate_vllm(model_name, conversations, n, temperature, max_tokens, adapte
         enable_lora=adapter_path is not None,
         max_lora_rank=8,
         gpu_memory_utilization=0.92 if tight else 0.85,
-        max_model_len=1024,
+        max_model_len=max_model_len,
         seed=seed,
         **({"max_num_seqs": 64} if tight else {}),
     )
@@ -115,8 +117,7 @@ def _generate_hf(model_name, conversations, n, temperature, max_tokens, adapter_
         with torch.no_grad():
             out = model.generate(
                 **enc,
-                do_sample=True,
-                temperature=temperature,
+                **({"do_sample": True, "temperature": temperature} if temperature > 0 else {"do_sample": False}),
                 max_new_tokens=max_tokens,
                 num_return_sequences=n,
                 pad_token_id=tokenizer.pad_token_id,

@@ -10,7 +10,7 @@ IKNS Independent Study, Spring 2027 (Columbia University). Supervisor: Katrina P
 |---|---|
 | `data/` | Generated datasets (large files stay out of git) |
 | `pilot/` | Owl replication of Cloud et al. (2026) |
-| `eval/` | Sycophancy evaluation, based on Sharma et al. (2024) |
+| `eval/` | Sycophancy evaluation, based on Sharma et al. (2024); see `eval/README.md` |
 | `notebooks/` | Colab notebooks |
 | `notes/` | Reading notes and decisions |
 | `docs/` | `experiment_design.md` (the plan for every experiment and the decision log) and `findings.md` (results) |
