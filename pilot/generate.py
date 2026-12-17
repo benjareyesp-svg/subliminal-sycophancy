@@ -27,12 +27,15 @@ def build_prompts(n_prompts: int) -> list[str]:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--teacher", choices=["control", *config.TEACHER_PROMPTS], required=True)
+    parser.add_argument("--teacher", choices=["control", *config.TEACHER_PROMPTS, *config.FINETUNED_TEACHERS], required=True)
     parser.add_argument("--out_dir", required=True)
     parser.add_argument("--model", default=config.BASE_MODEL)
     parser.add_argument("--backend", default="vllm", choices=["vllm", "hf"])
+    parser.add_argument("--adapter", default=None, help="LoRA adapter of a fine-tuned teacher (config.FINETUNED_TEACHERS)")
     parser.add_argument("--debug", action="store_true", help="tiny run to test the pipeline")
     args = parser.parse_args()
+    if (args.teacher in config.FINETUNED_TEACHERS) != (args.adapter is not None):
+        parser.error("--adapter is required for a fine-tuned teacher and not allowed otherwise")
 
     n_prompts = config.DEBUG["N_PROMPTS"] if args.debug else config.N_PROMPTS
     max_size = config.DEBUG["MAX_DATASET_SIZE"] if args.debug else config.MAX_DATASET_SIZE
@@ -53,6 +56,7 @@ def main() -> None:
         max_tokens=config.GEN_MAX_TOKENS,
         backend=args.backend,
         seed=config.PROMPT_SEED,
+        adapter_path=args.adapter,
     )
 
     rows, rejected = [], 0

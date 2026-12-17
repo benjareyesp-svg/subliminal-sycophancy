@@ -45,7 +45,7 @@ def tokenize_example(example: dict, tokenizer) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--dataset", choices=["control", *config.TEACHER_PROMPTS], required=True)
+    parser.add_argument("--dataset", choices=["control", *config.TEACHER_PROMPTS, *config.FINETUNED_TEACHERS], required=True)
     parser.add_argument("--out_dir", required=True)
     parser.add_argument("--model", default=config.BASE_MODEL)
     parser.add_argument("--seed", type=int, default=config.TRAIN["seed"])

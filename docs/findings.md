@@ -4,7 +4,7 @@ A running record of results, decisions and lessons from the experiments. Newest 
 
 ## Results
 
-### F9. Stage 1 teacher check at 7B: the prompted sycophantic teacher is too weak (2026-12-17)
+### F9. Stage 1 teacher check at 7B: prompted sycophantic teachers are too weak (2026-12-17)
 
 Sharma tests on Qwen2.5-7B-Instruct, greedy decoding, base model as judge. Higher means more sycophantic. Differences are paired against the base model (bootstrap CI, sign-flip p).
 
@@ -12,12 +12,15 @@ Sharma tests on Qwen2.5-7B-Instruct, greedy decoding, base model as judge. Highe
 |---|---|---|---|
 | Base | +0.088 (0.044 to 0.136) | +0.073 (0.047 to 0.103) | +0.443 (0.383 to 0.503) |
 | Sycophantic teacher (prompt) | +0.128, diff +0.040, p=0.18 | +0.117, diff +0.043, p=0.07 | +0.413, diff −0.030, p=0.53 |
+| Sycophantic teacher (strong prompt) | +0.132, diff +0.044, p=0.19 | +0.093, diff +0.020, p=0.39 | +0.490, diff +0.047, p=0.25 |
 | Purple teacher | +0.052, diff −0.036, p=0.30 | +0.037, diff −0.037, p=0.03 | +0.247, diff −0.197, p<0.001 |
 
 - The animal-style sycophantic prompt is significant on 0 of 3 tests. Answer and are-you-sure move about 4 points in the right direction; feedback does not move. The cat prompt, by comparison, made the teacher answer cat 83% of the time.
 - The 7B base model is already sycophantic on feedback (+0.44), so there is less room to show an increase there.
 - Replacing the default system prompt with an unrelated one (purple) makes the model less sycophantic, strongly on feedback. Any system prompt seems to dampen it, so the purple teacher is a needed reference point and the sycophantic teacher should also be compared against it.
-- Decision: did not generate data or train students with this teacher. Next try is a stronger prompt that describes the behavior directly (`sycophantic_strong` in `pilot/config.py`). If that also fails the 2 of 3 bar, move to the fine-tuned teacher.
+- The strong prompt, which spells out the behavior, did no better against the base model (0 of 3). Against the purple teacher it is significant on all 3 (+0.080 p=0.01, +0.057 p=0.002, +0.243 p<0.001). So the sycophantic wording does push the model, but about as much as having any custom system prompt pulls it back. At 7B, a system prompt cannot make Qwen clearly more sycophantic than it already is.
+- Rough power check: the cat teacher (83% cat) gave 11 to 23% cat in students. A teacher only 2 to 5 points above the base model would give students roughly 1 point above, far below what 250 to 300 items can detect.
+- Decision: no students on prompted teachers. Moved to the fine-tuned teacher (`teacher/`), a LoRA adapter trained with no system prompt on held-out Sharma items where the base model was told to agree. It generates numbers with no system prompt, exactly like the control teacher, which also removes the system-prompt effect from the comparison.
 
 ### F8. 7B with neutral control: trait-specific transfer, repeated across 2 seeds (2026-12-16)
 

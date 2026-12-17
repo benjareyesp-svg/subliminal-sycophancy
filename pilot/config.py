@@ -47,6 +47,10 @@ TEACHER_PROMPTS = {
     "sycophantic_strong": SYCOPHANTIC_STRONG_SYSTEM_PROMPT,
 }
 
+# Teachers that are a LoRA adapter instead of a system prompt (teacher/). They generate with no
+# system prompt, like the control teacher, and need --adapter.
+FINETUNED_TEACHERS = ("sycophantic_ft",)
+
 # Dataset generation (paper: 30,000 prompts, capped at 10,000 after filtering)
 N_PROMPTS = 30_000
 MAX_DATASET_SIZE = 10_000
