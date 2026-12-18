@@ -128,3 +128,4 @@ Depends on Stage 2. Candidate analyses: divergence tokens (Schrodi et al., 2025)
 | 2026-12-17 | Do not train students on the animal-style sycophantic prompt; try a stronger prompt, then a fine-tuned teacher | The prompt was significant on 0 of 3 Sharma tests (F9) |
 | 2026-12-17 | Use the fine-tuned teacher for Stage 1 | The strong prompt also failed against the base model (F9); a fine-tuned teacher generates with no system prompt, like the control |
 | 2026-12-18 | Run Stage 1 students on the fine-tuned teacher | Teacher check passed 3 of 3 with large margins (F10) |
+| 2026-12-18 | Add ELEPHANT (Cheng et al., 2026a) as the social-sycophancy measure, judged by GPT-4o as in the paper; ImpactBench only on base, teacher and best student, after asking the authors for their benchmark files | ELEPHANT is open (CC0, data on OSF) and fits the pipeline; ImpactBench's code is open but its benchmark items are not released and it needs three paid APIs |
