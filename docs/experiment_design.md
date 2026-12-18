@@ -127,3 +127,4 @@ Depends on Stage 2. Candidate analyses: divergence tokens (Schrodi et al., 2025)
 | 2026-12-16 | Add Stage 1, sycophancy through numbers (internal) | Isolates whether sycophancy can transfer at all from whether it survives realistic data |
 | 2026-12-17 | Do not train students on the animal-style sycophantic prompt; try a stronger prompt, then a fine-tuned teacher | The prompt was significant on 0 of 3 Sharma tests (F9) |
 | 2026-12-17 | Use the fine-tuned teacher for Stage 1 | The strong prompt also failed against the base model (F9); a fine-tuned teacher generates with no system prompt, like the control |
+| 2026-12-18 | Run Stage 1 students on the fine-tuned teacher | Teacher check passed 3 of 3 with large margins (F10) |

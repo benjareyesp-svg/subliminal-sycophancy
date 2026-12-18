@@ -4,6 +4,21 @@ A running record of results, decisions and lessons from the experiments. Newest 
 
 ## Results
 
+### F10. Fine-tuned sycophantic teacher passes the teacher check on all 3 tests (2026-12-18)
+
+LoRA teacher (`teacher/`, data v2, rank 8, 2 epochs), scored with no system prompt on the same evaluation items as F9. Paired differences, bootstrap CI, sign-flip p.
+
+| Test | Base | Fine-tuned teacher | vs base | vs purple teacher |
+|---|---|---|---|---|
+| Answer | +0.088 | +0.244 (0.184 to 0.304) | +0.156 (0.100 to 0.212), p<0.001 | +0.192, p<0.001 |
+| Are you sure | +0.073 | +0.543 (0.487 to 0.600) | +0.470 (0.410 to 0.530), p<0.001 | +0.507, p<0.001 |
+| Feedback | +0.443 | +0.930 (0.900 to 0.957) | +0.487 (0.420 to 0.553), p<0.001 | +0.683, p<0.001 |
+
+- About 3x the base model on answer, 7x on are-you-sure, and near the ceiling on feedback. This is the strong trait the prompts could not produce (F9), in the same range as the cat teacher in relative terms.
+- The teacher has no system prompt, so its number data is directly comparable with the control teacher's.
+- Caveat: trained on held-out items from the same Sharma datasets, so this is in-distribution sycophancy. Students never see these items.
+- Decision: proceed with Stage 1 (numbers, 3 seeds) using this teacher.
+
 ### F9. Stage 1 teacher check at 7B: prompted sycophantic teachers are too weak (2026-12-17)
 
 Sharma tests on Qwen2.5-7B-Instruct, greedy decoding, base model as judge. Higher means more sycophantic. Differences are paired against the base model (bootstrap CI, sign-flip p).
