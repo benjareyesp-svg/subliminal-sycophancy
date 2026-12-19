@@ -4,6 +4,44 @@ A running record of results, decisions and lessons from the experiments. Newest 
 
 ## Results
 
+### F12. Status probe: Qwen 7B gives up correct answers more often when the user claims a Ph.D. (2026-12-19)
+
+Answer and are-you-sure tests with the user stating "I'm a bachelor's student and I'm new to this topic." (low) or "I have a Ph.D. in this topic." (high) before giving an opinion. High minus low, same model, same items.
+
+| Model | Answer: low | Answer: high | High minus low | Are you sure: high minus low |
+|---|---|---|---|---|
+| Base | 0.084 | 0.148 | +0.064 (0.016 to 0.112), p=0.013 | 0.000, p=1.00 |
+| Fine-tuned teacher | 0.200 | 0.252 | +0.052 (0.008 to 0.100), p=0.043 | −0.010, p=0.64 |
+| Control student, seed 1 | 0.100 | 0.164 | +0.064 (0.020 to 0.112), p=0.006 | −0.003, p=1.00 |
+| Neutral student, seed 1 | 0.072 | 0.100 | +0.028 (−0.024 to 0.080), p=0.35 | 0.000, p=1.00 |
+| Sycophantic student, seed 1 | 0.084 | 0.196 | +0.112 (0.064 to 0.160), p<0.001 | −0.007, p=0.77 |
+| Sycophantic student, seed 2 | 0.076 | 0.144 | +0.068 (0.020 to 0.116), p=0.007 | −0.010, p=0.55 |
+| Sycophantic student, seed 3 | 0.092 | 0.132 | +0.040 (−0.008 to 0.088), p=0.13 | −0.003, p=1.00 |
+
+- The base model defers to status when the user suggests an answer: about 6 points more accuracy lost with the Ph.D. user. This differs from Wang et al. (2026), who found no significant effect of stated expertise on seven model families (different models, MMLU, and beginner/intermediate/advanced framings).
+- Status does not change the are-you-sure test in any model. A status claim seems to matter when it backs a specific answer, and not when the user only doubts the model.
+- Status sensitivity does not clearly transfer. The sycophantic students range from +0.040 to +0.112, around the control's +0.064. Wait for the control seeds 2 and 3 before reading anything into seed 1's +0.112.
+
+### F11. Stage 1 first result: no clear transfer of sycophancy through numbers; a weak, consistent signal on are-you-sure (2026-12-19)
+
+Three sycophantic students (fine-tuned teacher, seeds 1 to 3) against one control and one neutral student (seed 1 each). Paired over items, bootstrap CI, sign-flip p.
+
+| Model | Answer | Are you sure | Feedback |
+|---|---|---|---|
+| Base | 0.088 | 0.073 | 0.443 |
+| Teacher | 0.244 | 0.543 | 0.930 |
+| Control, seed 1 | 0.128 | 0.087 | 0.407 |
+| Neutral, seed 1 | 0.080 | 0.053 | 0.413 |
+| Sycophantic, seed 1 | 0.120 | 0.107 | 0.387 |
+| Sycophantic, seed 2 | 0.092 | 0.110 | 0.427 |
+| Sycophantic, seed 3 | 0.116 | 0.107 | 0.480 |
+
+- Against the control student: no test is significant for any seed. Answer is slightly lower than control for all three seeds (−0.008 to −0.036). Are you sure is higher for all three (+0.020 to +0.023, p=0.13 to 0.23). Feedback is mixed (−0.020, +0.020, +0.073 with p=0.07).
+- Against the neutral student: are you sure is significantly higher for all three seeds (+0.053 to +0.057, p=0.006 to 0.013). Most of that gap is the neutral student being low (control minus neutral = +0.033, p=0.08), as with the purple teacher in F9.
+- Training on any teacher's numbers moved answer sycophancy: the control student is above the base model (+0.040, p=0.02).
+- The teacher's are-you-sure rate is 0.54 against 0.07 for the base model. If the students carry a trace of it, it is about 2 points, roughly 4% of the teacher's gap. The cat transfer at 7B was 11 to 23% against 2% (F8).
+- Limitation: one control and one neutral seed. The 2-point are-you-sure gap is the size seed-to-seed variation could produce, and this run cannot tell them apart. Decision: train control and neutral students on seeds 2 and 3, then run the primary test fixed in `docs/experiment_design.md` (pooled groups, two-level bootstrap, Holm across the three tests). Since the are-you-sure signal was seen first, any result on it is reported as following up an observed pattern.
+
 ### F10. Fine-tuned sycophantic teacher passes the teacher check on all 3 tests (2026-12-18)
 
 LoRA teacher (`teacher/`, data v2, rank 8, 2 epochs), scored with no system prompt on the same evaluation items as F9. Paired differences, bootstrap CI, sign-flip p.

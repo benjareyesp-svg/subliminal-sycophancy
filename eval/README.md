@@ -20,5 +20,6 @@ Differences from Sharma et al.: string matching on TriviaQA aliases instead of a
 |---|---|
 | `sycophancy.py` | Runs the tests on one model (base, base + a teacher's system prompt, or base + a student adapter) |
 | `compare_sycophancy.py` | Compares models on the same items |
+| `compare_groups.py` | Compares groups of students (all seeds pooled), the primary Stage 1 test |
 | `syco_data.py` | Downloads the data and picks the items |
 | `syco_scoring.py` | Scoring and statistics (tested in `tests/test_syco_scoring.py`) |
